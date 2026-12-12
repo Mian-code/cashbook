@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="A simple digital petty cash book with per-transaction totals, saved locally in your browser." />
+  <title>Petty Cash Book</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 4.5h11a2 2 0 0 1 2 2V20H6.5A1.5 1.5 0 0 1 5 18.5v-14Z"/>
+            <path d="M5 17.5h13"/>
+            <path d="M9 8h5M9 11.5h5"/>
+          </svg>
+        </span>
+        <div>
+          <h1>Petty Cash Book</h1>
+          <p>Simple day-to-day cash tracking</p>
+        </div>
+      </div>
+      <div class="today-chip" aria-label="Today's date">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3.5" y="5" width="17" height="15" rx="2.5"/>
+          <path d="M8 3v4M16 3v4M3.5 9.5h17"/>
+        </svg>
+        <span id="todayLabel"></span>
+      </div>
+    </header>
+
+    <main>
+      <section class="summary" aria-label="Cash summary">
+        <article class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Total Debit/Credit</span>
+            <span class="stat-icon icon-in" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M17 7 7 17M7 17h7M7 17V10"/>
+              </svg>
+            </span>
+          </div>
+          <p class="stat-value" id="totalDebitCredit">$0.00</p>
+          <p class="stat-meta">Added to balance</p>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Total Cash</span>
+            <span class="stat-icon icon-cash" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="6" width="18" height="12" rx="2.5"/>
+                <circle cx="12" cy="12" r="2.5"/>
+                <path d="M6.5 9.5h.01M17.5 14.5h.01"/>
+              </svg>
+            </span>
+          </div>
+          <p class="stat-value" id="totalCash">$0.00</p>
+          <p class="stat-meta">After expenses</p>
+        </article>
+
+        <article class="stat-card stat-balance">
+          <div class="stat-top">
+            <span class="stat-label">Current Balance</span>
+            <span class="stat-icon icon-balance" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="6" width="18" height="13" rx="2.5"/>
+                <path d="M3 10h18M16.5 14.5h.01"/>
+              </svg>
+            </span>
+          </div>
+          <p class="stat-value" id="cashBalance">$0.00</p>
+          <p class="stat-meta" id="balanceMeta">Sum of all totals</p>
+        </article>
+
+        <article class="stat-card">
+          <div class="stat-top">
+            <span class="stat-label">Total Customers</span>
+            <span class="stat-icon icon-customers" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 19v-1.5a3.5 3.5 0 0 0-3.5-3.5h-5A3.5 3.5 0 0 0 4 17.5V19"/>
+                <circle cx="10" cy="8" r="3"/>
+                <path d="M20 19v-1.5a3.5 3.5 0 0 0-2.6-3.4M15.5 5.2a3 3 0 0 1 0 5.6"/>
+              </svg>
+            </span>
+          </div>
+          <p class="stat-value" id="totalCustomers">0</p>
+          <p class="stat-meta">Sum of customer counts</p>
+        </article>
+      </section>
+
+      <section class="card entry-card" aria-labelledby="formTitle">
+        <div class="card-head">
+          <div>
+            <h2 id="formTitle">Add transaction</h2>
+            <p class="card-sub">Enter debit/credit, cash, and any expense. Expenses come out of cash.</p>
+          </div>
+          <span class="kbd-hint">Press <kbd>Enter</kbd> to move · saves at end</span>
+        </div>
+
+        <form id="entryForm" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="date">Date</label>
+              <input type="date" id="date" name="date" required enterkeyhint="next" />
+            </div>
+            <div class="field">
+              <label for="customer">Number of Customer</label>
+              <input type="number" id="customer" name="customer" min="1" step="1" inputmode="numeric" autocomplete="off" required enterkeyhint="next" />
+            </div>
+            <div class="field">
+              <label for="debitCredit">Debit/Credit</label>
+              <div class="input-prefix">
+                <span aria-hidden="true">$</span>
+                <input type="number" id="debitCredit" name="debitCredit" min="0.01" step="0.01" placeholder="0.00" inputmode="decimal" autocomplete="off" enterkeyhint="next" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="cash">Cash</label>
+              <div class="input-prefix">
+                <span aria-hidden="true">$</span>
+                <input type="number" id="cash" name="cash" min="0.01" step="0.01" placeholder="0.00" inputmode="decimal" autocomplete="off" enterkeyhint="next" />
+              </div>
+            </div>
+            <div class="field field-expense-name">
+              <label for="expenseName">Expense Name</label>
+              <input type="text" id="expenseName" name="expenseName" maxlength="80" placeholder="e.g. Office supplies" autocomplete="off" enterkeyhint="next" />
+            </div>
+            <div class="field field-expense-amount">
+              <label for="expenseAmount">Expense Amount</label>
+              <div class="input-prefix">
+                <span aria-hidden="true">$</span>
+                <input type="number" id="expenseAmount" name="expenseAmount" min="0.01" step="0.01" placeholder="0.00" inputmode="decimal" autocomplete="off" enterkeyhint="done" />
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="submitBtn">Add Transaction</button>
+              <button type="button" class="btn btn-ghost" id="cancelEditBtn" hidden>Cancel</button>
+            </div>
+          </div>
+          <p class="form-error" id="formError" role="alert" hidden></p>
+        </form>
+      </section>
+
+      <section class="card table-card" aria-labelledby="tableTitle">
+        <div class="card-head table-head">
+          <div>
+            <h2 id="tableTitle">Transactions</h2>
+            <p class="card-sub" id="txnCount">0 entries</p>
+          </div>
+          <span class="sort-label">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 7h16M7 12h10M10 17h4"/>
+            </svg>
+            Newest first
+          </span>
+        </div>
+
+        <div class="table-wrap">
+          <table id="txnTable">
+            <caption class="sr-only">Petty cash transactions, newest first, with debit/credit, cash, expenses, and a per-transaction total</caption>
+            <thead>
+              <tr>
+                <th scope="col">Date</th>
+                <th scope="col">Number of Customer</th>
+                <th scope="col" class="num">Debit/Credit</th>
+                <th scope="col" class="num">Cash</th>
+                <th scope="col" class="num">Expense</th>
+                <th scope="col" class="num">Total</th>
+                <th scope="col" class="actions-col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="txnBody"></tbody>
+          </table>
+        </div>
+
+        <div id="emptyState" class="empty-state">
+          <span class="empty-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M5 4.5h11a2 2 0 0 1 2 2V20H6.5A1.5 1.5 0 0 1 5 18.5v-14Z"/>
+              <path d="M5 17.5h13M9 8h5M9 11.5h5"/>
+            </svg>
+          </span>
+          <h3>No transactions yet</h3>
+          <p>Add your first entry above and your transaction totals will appear here.</p>
+          <button type="button" class="btn btn-secondary" id="emptyAddBtn">Add your first transaction</button>
+        </div>
+      </section>
+
+      <section class="card calc-card" aria-labelledby="calcTitle">
+        <div class="calc-card-head">
+          <div class="calc-card-title">
+            <span class="calc-card-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="5" y="2.5" width="14" height="19" rx="2.5"/>
+                <path d="M8.5 6.5h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h.01M15.5 18h.01"/>
+              </svg>
+            </span>
+            <div>
+              <h2 id="calcTitle">Calculator</h2>
+              <p>Quick calculations without leaving the page.</p>
+            </div>
+          </div>
+          <button type="button" class="btn btn-secondary calc-toggle" id="calcOpenBtn" aria-expanded="false" aria-controls="calcPanel">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="5" y="2.5" width="14" height="19" rx="2.5"/>
+              <path d="M8.5 6.5h7M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h.01M15.5 18h.01"/>
+            </svg>
+            <span id="calcToggleLabel">Open</span>
+          </button>
+        </div>
+
+        <div class="calc-panel" id="calcPanel" hidden>
+          <div class="calc-panel-inner">
+            <div class="calc-screen" aria-live="polite">
+              <div class="calc-expression" id="calcExpression">&nbsp;</div>
+              <div class="calc-display" id="calcDisplay">0</div>
+            </div>
+
+            <div class="calc-keys" id="calcKeys">
+              <button type="button" class="calc-key calc-clear" data-calc="clear" aria-label="Clear">C</button>
+              <button type="button" class="calc-key calc-op" data-calc="/" aria-label="Divide">÷</button>
+              <button type="button" class="calc-key calc-op" data-calc="*" aria-label="Multiply">×</button>
+              <button type="button" class="calc-key calc-op" data-calc="-" aria-label="Subtract">−</button>
+
+              <button type="button" class="calc-key" data-calc="7">7</button>
+              <button type="button" class="calc-key" data-calc="8">8</button>
+              <button type="button" class="calc-key" data-calc="9">9</button>
+              <button type="button" class="calc-key calc-op" data-calc="+" aria-label="Add">+</button>
+
+              <button type="button" class="calc-key" data-calc="4">4</button>
+              <button type="button" class="calc-key" data-calc="5">5</button>
+              <button type="button" class="calc-key" data-calc="6">6</button>
+              <button type="button" class="calc-key calc-equals" data-calc="=" aria-label="Equals">=</button>
+
+              <button type="button" class="calc-key" data-calc="1">1</button>
+              <button type="button" class="calc-key" data-calc="2">2</button>
+              <button type="button" class="calc-key" data-calc="3">3</button>
+
+              <button type="button" class="calc-key calc-zero" data-calc="0">0</button>
+              <button type="button" class="calc-key" data-calc="." aria-label="Decimal point">.</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <span class="saved-dot" aria-hidden="true"></span>
+      Saved automatically in this browser — no account needed.
+    </footer>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
