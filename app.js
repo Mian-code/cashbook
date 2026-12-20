@@ -48,6 +48,13 @@ const els = {
   emptyAddBtn: document.getElementById("emptyAddBtn"),
   todayLabel: document.getElementById("todayLabel"),
   toast: document.getElementById("toast"),
+  printSummaryBtn: document.getElementById("printSummaryBtn"),
+  printTransactionsBtn: document.getElementById("printTransactionsBtn"),
+  exportBtn: document.getElementById("exportBtn"),
+  importBtn: document.getElementById("importBtn"),
+  importFile: document.getElementById("importFile"),
+  printSubtitle: document.getElementById("printSubtitle"),
+  printDate: document.getElementById("printDate"),
   calcOpenBtn: document.getElementById("calcOpenBtn"),
   calcToggleLabel: document.getElementById("calcToggleLabel"),
   calcPanel: document.getElementById("calcPanel"),
@@ -87,6 +94,16 @@ function formatMoney(value) {
 function formatDate(iso) {
   const parsed = new Date(iso + "T00:00:00");
   return Number.isNaN(parsed.getTime()) ? iso : dateDisplay.format(parsed);
+}
+
+function formatReportTimestamp(date) {
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
 }
 
 function sortChronologically(a, b) {
@@ -201,30 +218,26 @@ function loadTransactions() {
 function saveTransactions() {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state.transactions));
+    return true;
   } catch (error) {
     console.warn("Could not save petty cash data:", error);
     showToast("Could not save — browser storage is unavailable");
+    return false;
   }
 }
 
 /* ---------- Rendering ---------- */
 
-function render() {
-  const ascending = [...state.transactions].sort(sortChronologically);
-
+function calculateTotals(transactions) {
   let totalDebitCreditCents = 0;
   let grossCashCents = 0;
   let totalExpenseCents = 0;
   let totalCustomerCount = 0;
 
-  ascending.forEach((txn) => {
-    const debitCreditCents = toCents(txn.debitCredit);
-    const cashCents = toCents(txn.cash);
-    const expenseCents = toCents(txn.expenseAmount);
-
-    totalDebitCreditCents += debitCreditCents;
-    grossCashCents += cashCents;
-    totalExpenseCents += expenseCents;
+  transactions.forEach((txn) => {
+    totalDebitCreditCents += toCents(txn.debitCredit);
+    grossCashCents += toCents(txn.cash);
+    totalExpenseCents += toCents(txn.expenseAmount);
 
     const customerCount = Number(txn.customer);
     if (Number.isInteger(customerCount) && customerCount > 0) {
@@ -232,15 +245,29 @@ function render() {
     }
   });
 
-  const count = state.transactions.length;
   const netCashCents = grossCashCents - totalExpenseCents;
-  const balanceCents = totalDebitCreditCents + netCashCents;
 
-  els.totalDebitCredit.textContent = formatMoney(totalDebitCreditCents / 100);
-  els.totalCash.textContent = formatMoney(netCashCents / 100);
-  els.cashBalance.textContent = formatMoney(balanceCents / 100);
-  els.cashBalance.classList.toggle("is-negative", balanceCents < 0);
-  els.totalCustomers.textContent = String(totalCustomerCount);
+  return {
+    totalDebitCreditCents,
+    grossCashCents,
+    totalExpenseCents,
+    netCashCents,
+    balanceCents: totalDebitCreditCents + netCashCents,
+    totalCustomerCount,
+  };
+}
+
+function render() {
+  const ascending = [...state.transactions].sort(sortChronologically);
+  const totals = calculateTotals(ascending);
+  const count = state.transactions.length;
+
+  els.totalDebitCredit.textContent = formatMoney(totals.totalDebitCreditCents / 100);
+  els.totalCash.textContent = formatMoney(totals.netCashCents / 100);
+  els.totalCash.classList.toggle("is-negative", totals.netCashCents < 0);
+  els.cashBalance.textContent = formatMoney(totals.balanceCents / 100);
+  els.cashBalance.classList.toggle("is-negative", totals.balanceCents < 0);
+  els.totalCustomers.textContent = String(totals.totalCustomerCount);
 
   els.txnCount.textContent = count + (count === 1 ? " entry" : " entries");
   els.tableWrap.hidden = count === 0;
@@ -284,34 +311,6 @@ function buildExpenseCell(txn) {
   return cell;
 }
 
-function buildCashCell(txn) {
-  const cell = makeEl("td", "num");
-  cell.dataset.label = "Cash";
-
-  const cashCents = toCents(txn.cash);
-  const expenseCents = toCents(txn.expenseAmount);
-
-  if (cashCents > 0) {
-    const wrap = makeEl("div", "cash-value");
-    wrap.appendChild(makeEl("span", "amount cash", formatMoney(cashCents / 100)));
-
-    if (expenseCents > 0) {
-      const remainingCents = cashCents - expenseCents;
-      wrap.appendChild(
-        remainingCents >= 0
-          ? makeEl("span", "cash-remaining", "Remaining " + formatMoney(remainingCents / 100))
-          : makeEl("span", "cash-remaining is-over", "Exceeds cash")
-      );
-    }
-
-    cell.appendChild(wrap);
-  } else {
-    cell.appendChild(makeEl("span", "amount zero", "\u2014"));
-  }
-
-  return cell;
-}
-
 function buildRow(txn) {
   const row = makeEl("tr");
   row.dataset.id = txn.id;
@@ -324,7 +323,7 @@ function buildRow(txn) {
   customerCell.dataset.label = "Number of Customer";
 
   const debitCreditCell = buildAmountCell("Debit/Credit", txn.debitCredit, "in");
-  const cashCell = buildCashCell(txn);
+  const cashCell = buildAmountCell("Cash", txn.cash, "cash");
   const expenseCell = buildExpenseCell(txn);
 
   const rowTotalCents =
@@ -478,14 +477,6 @@ function handleSubmit(event) {
   }
   if (expenseAmount === null) {
     markInvalid(els.expenseAmount, "Expense amount must be greater than 0.");
-    return;
-  }
-  // Expenses are paid from cash only; reject any amount that would dip into debit/credit.
-  if (toCents(expenseAmount) > toCents(cash)) {
-    markInvalid(
-      els.expenseAmount,
-      "Expenses cannot exceed Cash. Reduce the expense or increase the Cash amount."
-    );
     return;
   }
   if (toCents(debitCredit) + toCents(cash) + toCents(expenseAmount) <= 0) {
@@ -732,9 +723,143 @@ function closeCalculator() {
   setCalculatorOpen(false);
 }
 
+/* ---------- Reports and backups ---------- */
+
+let printPreviousTitle = document.title;
+
+function printView(mode) {
+  const isSummary = mode === "summary";
+  const now = new Date();
+
+  document.body.classList.remove("print-summary", "print-transactions");
+  document.body.classList.add(isSummary ? "print-summary" : "print-transactions");
+
+  els.printSubtitle.textContent = isSummary ? "Summary report" : "Transaction report";
+  els.printDate.textContent = formatReportTimestamp(now);
+
+  printPreviousTitle = document.title;
+  document.title =
+    "Petty Cash Book - " +
+    (isSummary ? "Summary" : "Transactions") +
+    " - " +
+    todayISO();
+
+  window.print();
+}
+
+function clearPrintMode() {
+  document.body.classList.remove("print-summary", "print-transactions");
+  els.printSubtitle.textContent = "Transaction report";
+  document.title = printPreviousTitle || "Petty Cash Book";
+}
+
+function exportBackup() {
+  const payload = {
+    app: "petty-cash-book",
+    version: 1,
+    exportedAt: new Date().toISOString(),
+    transactions: state.transactions,
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], {
+    type: "application/json",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = "petty-cash-backup-" + todayISO() + ".json";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast("Backup exported");
+}
+
+function importBackup(file) {
+  if (!file) return;
+
+  const reader = new FileReader();
+
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result).replace(/^\uFEFF/, ""));
+      const source = Array.isArray(parsed)
+        ? parsed
+        : parsed && Array.isArray(parsed.transactions)
+          ? parsed.transactions
+          : null;
+
+      if (!source) {
+        throw new Error("This is not a valid Petty Cash Book backup.");
+      }
+
+      const imported = source.map(normalizeTransaction);
+      if (imported.some((txn) => !txn)) {
+        throw new Error("The backup contains invalid transaction records.");
+      }
+      if (imported.length === 0) {
+        throw new Error("The backup does not contain any transactions.");
+      }
+
+      const seenIds = new Set();
+      imported.forEach((txn) => {
+        if (seenIds.has(txn.id)) txn.id = newId();
+        seenIds.add(txn.id);
+      });
+
+      const currentCount = state.transactions.length;
+      const confirmed = window.confirm(
+        "Import " +
+          imported.length +
+          " transaction" +
+          (imported.length === 1 ? "" : "s") +
+          "? This will replace your current " +
+          currentCount +
+          " transaction" +
+          (currentCount === 1 ? "" : "s") +
+          "."
+      );
+      if (!confirmed) return;
+
+      state.transactions = imported;
+      state.editingId = null;
+      state.lastSubmitAt = 0;
+      const saved = saveTransactions();
+      resetForm();
+      render();
+      els.date.focus();
+      showToast(saved ? "Backup imported" : "Imported, but browser storage is unavailable");
+    } catch (error) {
+      window.alert("Could not import backup: " + error.message);
+    } finally {
+      els.importFile.value = "";
+    }
+  };
+
+  reader.onerror = () => {
+    els.importFile.value = "";
+    window.alert("Could not read the selected backup file.");
+  };
+
+  reader.readAsText(file);
+}
+
 /* ---------- Events ---------- */
 
 els.form.addEventListener("submit", handleSubmit);
+
+els.printSummaryBtn.addEventListener("click", () => printView("summary"));
+els.printTransactionsBtn.addEventListener("click", () => printView("transactions"));
+els.exportBtn.addEventListener("click", exportBackup);
+els.importBtn.addEventListener("click", () => els.importFile.click());
+els.importFile.addEventListener("change", () => {
+  const file = els.importFile.files && els.importFile.files[0];
+  if (file) importBackup(file);
+});
+window.addEventListener("beforeprint", () => {
+  els.printDate.textContent = formatReportTimestamp(new Date());
+});
+window.addEventListener("afterprint", clearPrintMode);
 
 formInputs.forEach((input) => {
   input.addEventListener("input", () => {
@@ -845,6 +970,7 @@ els.todayLabel.textContent = new Intl.DateTimeFormat("en-GB", {
   month: "short",
   year: "numeric",
 }).format(new Date());
+els.printDate.textContent = formatReportTimestamp(new Date());
 
 state.transactions = loadTransactions();
 if (needsMigration) saveTransactions();

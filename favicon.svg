@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Petty Cash Book">
+  <rect width="64" height="64" rx="15" fill="#147a4b"/>
+  <g transform="translate(3.25 1.375) scale(2.5)" fill="none" stroke="#ffffff" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M5 4.5h11a2 2 0 0 1 2 2V20H6.5A1.5 1.5 0 0 1 5 18.5v-14Z"/>
+    <path d="M5 17.5h13"/>
+    <path d="M9 8h5M9 11.5h5"/>
+  </g>
+</svg>

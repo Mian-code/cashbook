@@ -5,6 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="description" content="A simple digital petty cash book with per-transaction totals, saved locally in your browser." />
   <title>Petty Cash Book</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+  <meta name="theme-color" content="#147a4b" />
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -32,6 +37,58 @@
       </div>
     </header>
 
+    <div class="print-header" aria-hidden="true">
+      <div class="print-brand">
+        <img src="favicon.svg" alt="" width="42" height="42" />
+        <div>
+          <h1>Petty Cash Book</h1>
+          <p id="printSubtitle">Transaction report</p>
+        </div>
+      </div>
+      <div class="print-meta">
+        <span>Generated</span>
+        <strong id="printDate"></strong>
+      </div>
+    </div>
+
+    <div class="report-toolbar" role="group" aria-label="Reports and backups">
+      <button type="button" class="btn btn-secondary" id="printSummaryBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 8V4h10v4"/>
+          <rect x="4" y="8" width="16" height="7" rx="2"/>
+          <path d="M7 13h10v7H7z"/>
+          <path d="M17 11h.01"/>
+        </svg>
+        <span>Print Summary</span>
+      </button>
+      <button type="button" class="btn btn-secondary" id="printTransactionsBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M7 8V4h10v4"/>
+          <rect x="4" y="8" width="16" height="7" rx="2"/>
+          <path d="M7 13h10v7H7z"/>
+          <path d="M17 11h.01"/>
+        </svg>
+        <span>Print Transactions</span>
+      </button>
+      <button type="button" class="btn btn-ghost" id="exportBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 4v10"/>
+          <path d="m8 10 4 4 4-4"/>
+          <path d="M5 19h14"/>
+        </svg>
+        <span>Export</span>
+      </button>
+      <button type="button" class="btn btn-ghost" id="importBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 19V9"/>
+          <path d="m8 13 4-4 4 4"/>
+          <path d="M5 5h14"/>
+        </svg>
+        <span>Import</span>
+      </button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden />
+    </div>
+
     <main>
       <section class="summary" aria-label="Cash summary">
         <article class="stat-card">
@@ -47,7 +104,7 @@
           <p class="stat-meta">Added to balance</p>
         </article>
 
-        <article class="stat-card">
+        <article class="stat-card stat-cash">
           <div class="stat-top">
             <span class="stat-label">Total Cash</span>
             <span class="stat-icon icon-cash" aria-hidden="true">
@@ -96,7 +153,7 @@
         <div class="card-head">
           <div>
             <h2 id="formTitle">Add transaction</h2>
-            <p class="card-sub">Enter debit/credit, cash, and any expense. Expenses come out of cash.</p>
+            <p class="card-sub">Enter debit/credit, cash, and any expense. Expenses come out of total cash and can make it negative.</p>
           </div>
           <span class="kbd-hint">Press <kbd>Enter</kbd> to move · saves at end</span>
         </div>

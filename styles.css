@@ -119,6 +119,25 @@ svg { display: block; }
 
 .today-chip svg { width: 15px; height: 15px; color: var(--muted-light); }
 
+/* Reports and backups */
+.report-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.report-toolbar .btn {
+  height: 38px;
+  padding: 0 13px;
+  font-size: 12.5px;
+}
+
+.report-toolbar .btn svg { width: 15px; height: 15px; }
+
+.print-header { display: none; }
+
 /* Summary */
 .summary {
   display: grid;
@@ -192,6 +211,7 @@ svg { display: block; }
 .stat-balance .stat-value { color: var(--green-dark); }
 .stat-balance .stat-value.is-negative { color: var(--red); }
 .stat-balance .stat-meta { color: #6e8b7b; }
+.stat-cash .stat-value.is-negative { color: var(--red); }
 .icon-balance { color: var(--green); background: #fff; border-color: var(--green-line); }
 
 /* Cards */
@@ -445,22 +465,6 @@ tbody tr.editing { background: #f3faf6; box-shadow: inset 3px 0 0 var(--green); 
 .amount.in,
 .amount.cash { color: var(--green-dark); }
 .amount.zero { color: var(--muted-light); font-weight: 500; }
-
-.cash-value {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 1px;
-}
-
-.cash-remaining {
-  font-size: 10.5px;
-  font-weight: 500;
-  color: var(--muted-light);
-  white-space: nowrap;
-}
-
-.cash-remaining.is-over { color: var(--red); font-weight: 600; }
 
 .row-total {
   font-variant-numeric: tabular-nums;
@@ -769,6 +773,15 @@ footer {
   .brand p { font-size: 11.5px; }
   .today-chip { display: none; }
 
+  .report-toolbar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .report-toolbar .btn { width: 100%; }
+
   .summary { grid-template-columns: 1fr 1fr; gap: 10px; }
   .stat-card { display: grid; grid-template-columns: 1fr auto; align-items: center; padding: 14px 16px; }
   .stat-top { display: contents; }
@@ -848,6 +861,7 @@ footer {
   .brand p { display: none; }
   .stat-value { font-size: 21px; }
   .calc-card-title p { display: none; }
+  .report-toolbar .btn { padding: 0 10px; font-size: 12px; }
 }
 
 @media (max-width: 360px) {
@@ -860,4 +874,247 @@ footer {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }
+}
+
+/* Print reports */
+@media print {
+  @page { margin: 12mm; }
+
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  body {
+    color: #111;
+    font-size: 12px;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .app {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .topbar,
+  .report-toolbar,
+  .entry-card,
+  .calc-card,
+  footer,
+  .toast {
+    display: none !important;
+  }
+
+  .print-header {
+    display: flex !important;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid #147a4b;
+  }
+
+  .print-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .print-brand img {
+    width: 38px;
+    height: 38px;
+  }
+
+  .print-brand h1 {
+    color: #111;
+    font-size: 22px;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+  }
+
+  .print-brand p {
+    margin-top: 3px;
+    color: #6b746e;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .print-meta { text-align: right; }
+
+  .print-meta span {
+    display: block;
+    color: #929a94;
+    font-size: 8.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .print-meta strong {
+    color: #333;
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .summary {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    margin-bottom: 14px;
+  }
+
+  .stat-card {
+    display: block !important;
+    padding: 10px 11px !important;
+    border: 1px solid #d7dcd5 !important;
+    border-radius: 8px !important;
+    background: #fff !important;
+    box-shadow: none !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .stat-top {
+    display: flex !important;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+  }
+
+  .stat-label { font-size: 9.5px !important; }
+
+  .stat-value {
+    margin-top: 7px !important;
+    font-size: 17px !important;
+  }
+
+  .stat-meta {
+    display: block !important;
+    margin-top: 2px !important;
+    color: #6b746e !important;
+    font-size: 9px !important;
+  }
+
+  .stat-icon {
+    width: 22px !important;
+    height: 22px !important;
+    border-radius: 6px !important;
+  }
+
+  .stat-icon svg {
+    width: 12px !important;
+    height: 12px !important;
+  }
+
+  .stat-balance { background: #f4fbf7 !important; }
+
+  .card {
+    overflow: visible !important;
+    border: 1px solid #d7dcd5 !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
+  }
+
+  .card-head { padding: 12px 14px 10px !important; }
+  .card-head h2 { font-size: 14px !important; }
+  .card-sub { font-size: 10.5px !important; }
+
+  .sort-label,
+  .kbd-hint {
+    display: none !important;
+  }
+
+  .table-wrap { overflow: visible !important; }
+
+  table {
+    display: table !important;
+    width: 100% !important;
+    border-collapse: collapse !important;
+    border-top: 1px solid #e5e8e3 !important;
+    table-layout: auto !important;
+  }
+
+  thead { display: table-header-group !important; }
+  tbody { display: table-row-group !important; padding: 0 !important; }
+
+  tr {
+    display: table-row !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    background: #fff !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  thead th,
+  tbody td {
+    display: table-cell !important;
+    width: auto !important;
+    padding: 7px 9px !important;
+    border-bottom: 1px solid #e5e8e3 !important;
+    color: #222 !important;
+    font-size: 10.5px !important;
+    text-align: left !important;
+    vertical-align: top !important;
+  }
+
+  thead th {
+    background: #f3f6f2 !important;
+    color: #4d5751 !important;
+    font-size: 8.5px !important;
+  }
+
+  thead th.num,
+  tbody td.num { text-align: right !important; }
+
+  thead th:first-child,
+  tbody td:first-child { padding-left: 12px !important; }
+
+  thead th:last-child,
+  tbody td:last-child { padding-right: 12px !important; }
+
+  tbody td::before {
+    display: none !important;
+    content: none !important;
+  }
+
+  .actions-col,
+  .actions-cell { display: none !important; }
+
+  .date-cell { white-space: nowrap; }
+
+  .amount,
+  .row-total { font-size: 10.5px !important; }
+
+  .expense-name {
+    max-width: 160px;
+    font-size: 10px !important;
+  }
+
+  .expense-amount { font-size: 10.5px !important; }
+
+  .empty-state { padding: 24px 16px !important; }
+  .empty-state .btn { display: none !important; }
+  .empty-state h3 { font-size: 13px !important; }
+  .empty-state p { margin-bottom: 0 !important; font-size: 11px !important; }
+
+  .empty-icon {
+    width: 38px;
+    height: 38px;
+    margin-bottom: 8px;
+  }
+
+  .empty-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  body.print-summary .table-card { display: none !important; }
+  body.print-summary .summary { margin-bottom: 0; }
 }
