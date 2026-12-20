@@ -10,6 +10,7 @@ const money = new Intl.NumberFormat("en-US", {
 });
 
 const dateDisplay = new Intl.DateTimeFormat("en-GB", {
+  weekday: "long",
   day: "2-digit",
   month: "short",
   year: "numeric",
@@ -723,11 +724,969 @@ function closeCalculator() {
   setCalculatorOpen(false);
 }
 
+const PDF_WIDTHS_REGULAR = [278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556, 1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556, 333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556, 556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584, 0, 556, 0, 222, 556, 333, 1000, 556, 556, 333, 1000, 667, 333, 1000, 0, 611, 0, 0, 222, 222, 333, 333, 350, 556, 1000, 333, 1000, 500, 333, 944, 0, 500, 500, 278, 333, 556, 556, 556, 556, 260, 556, 333, 737, 370, 556, 584, 333, 737, 333, 400, 584, 333, 333, 333, 556, 537, 278, 333, 333, 365, 556, 834, 834, 834, 611, 667, 667, 667, 667, 667, 667, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278, 722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611, 556, 556, 556, 556, 556, 556, 889, 500, 556, 556, 556, 556, 278, 278, 278, 278, 556, 556, 556, 556, 556, 556, 556, 584, 611, 556, 556, 556, 556, 500, 556, 500];
+const PDF_WIDTHS_BOLD = [278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611, 975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778, 667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556, 333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611, 611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584, 0, 556, 0, 278, 556, 500, 1000, 556, 556, 333, 1000, 667, 333, 1000, 0, 611, 0, 0, 278, 278, 500, 500, 350, 556, 1000, 333, 1000, 556, 333, 944, 0, 500, 556, 278, 333, 556, 556, 556, 556, 280, 556, 333, 737, 370, 556, 584, 333, 737, 333, 400, 584, 333, 333, 333, 611, 556, 278, 333, 333, 365, 556, 834, 834, 834, 611, 722, 722, 722, 722, 722, 722, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278, 722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611, 556, 556, 556, 556, 556, 556, 889, 556, 556, 556, 556, 556, 278, 278, 278, 278, 611, 611, 611, 611, 611, 611, 611, 584, 611, 611, 611, 611, 611, 556, 611, 556];
+const PDF_WINANSI_SPECIAL = { "338": 140, "339": 156, "352": 138, "353": 154, "376": 159, "381": 142, "382": 158, "402": 131, "710": 136, "732": 152, "8211": 150, "8212": 151, "8216": 145, "8217": 146, "8218": 130, "8220": 147, "8221": 148, "8222": 132, "8224": 134, "8225": 135, "8226": 149, "8230": 133, "8240": 137, "8249": 139, "8250": 155, "8364": 128, "8482": 153};
+
 /* ---------- Reports and backups ---------- */
+
+const PDF_PAGE = { width: 595.28, height: 841.89, margin: 36, contentBottom: 773.89 };
+const PDF_CONTENT_WIDTH = PDF_PAGE.width - PDF_PAGE.margin * 2;
+const PDF_COLORS = {
+  ink: "#111111",
+  body: "#222222",
+  green: "#147a4b",
+  muted: "#6b746e",
+  soft: "#929a94",
+  border: "#d7dcd5",
+  line: "#e5e8e3",
+  panel: "#f3f6f2",
+  balance: "#f4fbf7",
+  rowAlt: "#fbfcfb",
+  red: "#c53030",
+  expense: "#b42318",
+  white: "#ffffff",
+};
+
+const PDF_TXN_COLUMNS = [
+  { key: "date", label: "DATE", width: 98, align: "left" },
+  { key: "customer", label: "CUSTOMERS", width: 44, align: "right" },
+  { key: "debitCredit", label: "DEBIT/CREDIT", width: 62, align: "right" },
+  { key: "cash", label: "CASH", width: 56, align: "right" },
+  { key: "expenseName", label: "EXPENSE", width: 128, align: "left" },
+  { key: "expenseAmount", label: "EXP. AMOUNT", width: 62, align: "right" },
+  { key: "total", label: "TOTAL", width: 73.28, align: "right" },
+];
+
+const pdfColorCache = {};
+
+function pdfNum(value) {
+  return String(Number(value.toFixed(2)));
+}
+
+function pdfRgb(hex, isFill) {
+  const key = hex + (isFill ? "f" : "s");
+  if (!pdfColorCache[key]) {
+    const raw = String(hex).replace("#", "");
+    const channels = [0, 2, 4].map((offset) =>
+      Number((parseInt(raw.slice(offset, offset + 2), 16) / 255).toFixed(3))
+    );
+    pdfColorCache[key] = channels.join(" ") + (isFill ? " rg" : " RG");
+  }
+  return pdfColorCache[key];
+}
+
+function pdfCleanText(value) {
+  return String(value == null ? "" : value)
+    .replace(/[\u0000-\u001f\u007f]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function pdfCharCode(codePoint) {
+  if ((codePoint >= 32 && codePoint <= 126) || (codePoint >= 160 && codePoint <= 255)) {
+    return codePoint;
+  }
+  return PDF_WINANSI_SPECIAL[codePoint] || 63;
+}
+
+function pdfMeasure(text, font, size) {
+  const widths = font === "F2" ? PDF_WIDTHS_BOLD : PDF_WIDTHS_REGULAR;
+  let total = 0;
+  for (const character of text) {
+    total += widths[pdfCharCode(character.codePointAt(0)) - 32] || 0;
+  }
+  return (total * size) / 1000;
+}
+
+function pdfEscape(text) {
+  let result = "";
+  for (const character of text) {
+    const code = pdfCharCode(character.codePointAt(0));
+    if (code === 92 || code === 40 || code === 41) {
+      result += "\\" + String.fromCharCode(code);
+    } else if (code < 32 || code > 126) {
+      result += "\\" + code.toString(8).padStart(3, "0");
+    } else {
+      result += String.fromCharCode(code);
+    }
+  }
+  return result;
+}
+
+function pdfTruncate(text, font, size, maxWidth) {
+  if (pdfMeasure(text, font, size) <= maxWidth) return text;
+  const ellipsis = "\u2026";
+  let result = "";
+  for (const character of Array.from(text)) {
+    const candidate = result + character;
+    if (pdfMeasure(candidate + ellipsis, font, size) > maxWidth) break;
+    result = candidate;
+  }
+  return result ? result.replace(/\s+$/, "") + ellipsis : ellipsis;
+}
+
+function pdfWrapText(value, font, size, maxWidth, maxLines) {
+  const words = pdfCleanText(value).split(" ").filter(Boolean);
+  if (!words.length) return [];
+
+  const lines = [];
+  let current = "";
+
+  words.forEach((word) => {
+    const candidate = current ? current + " " + word : word;
+    if (pdfMeasure(candidate, font, size) <= maxWidth) {
+      current = candidate;
+      return;
+    }
+    if (current) {
+      lines.push(current);
+      current = "";
+    }
+    if (pdfMeasure(word, font, size) <= maxWidth) {
+      current = word;
+      return;
+    }
+    let chunk = "";
+    for (const character of Array.from(word)) {
+      if (chunk && pdfMeasure(chunk + character, font, size) > maxWidth) {
+        lines.push(chunk);
+        chunk = character;
+      } else {
+        chunk += character;
+      }
+    }
+    current = chunk;
+  });
+
+  if (current) lines.push(current);
+
+  if (lines.length > maxLines) {
+    const kept = lines.slice(0, maxLines);
+    const overflow = lines.slice(maxLines).join(" ");
+    kept[maxLines - 1] = pdfTruncate(kept[maxLines - 1] + " " + overflow, font, size, maxWidth);
+    return kept;
+  }
+  return lines;
+}
+
+function pdfText(page, value, x, baselineTop, options = {}) {
+  let text = pdfCleanText(value);
+  if (!text) return 0;
+
+  const font = options.font === "F2" ? "F2" : "F1";
+  const color = options.color || PDF_COLORS.ink;
+  let size = options.size || 10;
+  let width = pdfMeasure(text, font, size);
+
+  if (options.maxWidth && width > options.maxWidth) {
+    if (options.truncate) {
+      text = pdfTruncate(text, font, size, options.maxWidth);
+      width = pdfMeasure(text, font, size);
+    } else {
+      size = Math.max(4.5, (size * options.maxWidth) / width);
+      width = pdfMeasure(text, font, size);
+      if (width > options.maxWidth) {
+        text = pdfTruncate(text, font, size, options.maxWidth);
+        width = pdfMeasure(text, font, size);
+      }
+    }
+  }
+
+  let drawX = x;
+  if (options.align === "right") drawX = x - width;
+  else if (options.align === "center") drawX = x - width / 2;
+
+  page.ops.push(
+    pdfRgb(color, true) +
+      " BT /" +
+      font +
+      " " +
+      pdfNum(size) +
+      " Tf 1 0 0 1 " +
+      pdfNum(drawX) +
+      " " +
+      pdfNum(PDF_PAGE.height - baselineTop) +
+      " Tm (" +
+      pdfEscape(text) +
+      ") Tj ET"
+  );
+  return width;
+}
+
+function pdfRect(page, x, top, width, height, options = {}) {
+  const y = PDF_PAGE.height - top - height;
+  const radius = Math.min(options.radius || 0, width / 2, height / 2);
+  let path;
+
+  if (radius > 0.01) {
+    const k = radius * 0.5522847498;
+    path = [
+      pdfNum(x + radius) + " " + pdfNum(y) + " m",
+      pdfNum(x + width - radius) + " " + pdfNum(y) + " l",
+      pdfNum(x + width - radius + k) + " " + pdfNum(y) + " " +
+        pdfNum(x + width) + " " + pdfNum(y + radius - k) + " " +
+        pdfNum(x + width) + " " + pdfNum(y + radius) + " c",
+      pdfNum(x + width) + " " + pdfNum(y + height - radius) + " l",
+      pdfNum(x + width) + " " + pdfNum(y + height - radius + k) + " " +
+        pdfNum(x + width - radius + k) + " " + pdfNum(y + height) + " " +
+        pdfNum(x + width - radius) + " " + pdfNum(y + height) + " c",
+      pdfNum(x + radius) + " " + pdfNum(y + height) + " l",
+      pdfNum(x + radius - k) + " " + pdfNum(y + height) + " " +
+        pdfNum(x) + " " + pdfNum(y + height - radius + k) + " " +
+        pdfNum(x) + " " + pdfNum(y + height - radius) + " c",
+      pdfNum(x) + " " + pdfNum(y + radius) + " l",
+      pdfNum(x) + " " + pdfNum(y + radius - k) + " " +
+        pdfNum(x + radius - k) + " " + pdfNum(y) + " " +
+        pdfNum(x + radius) + " " + pdfNum(y) + " c",
+      "h",
+    ].join(" ");
+  } else {
+    path = pdfNum(x) + " " + pdfNum(y) + " " + pdfNum(width) + " " + pdfNum(height) + " re";
+  }
+
+  const parts = ["q"];
+  if (options.fill) parts.push(pdfRgb(options.fill, true));
+  if (options.stroke) {
+    parts.push(pdfRgb(options.stroke, false), pdfNum(options.lineWidth || 1) + " w");
+  }
+  parts.push(path, options.fill && options.stroke ? "B" : options.fill ? "f" : "S", "Q");
+  page.ops.push(parts.join(" "));
+}
+
+function pdfLine(page, x1, top1, x2, top2, color, lineWidth = 1) {
+  page.ops.push(
+    "q " +
+      pdfRgb(color, false) +
+      " " +
+      pdfNum(lineWidth) +
+      " w " +
+      pdfNum(x1) +
+      " " +
+      pdfNum(PDF_PAGE.height - top1) +
+      " m " +
+      pdfNum(x2) +
+      " " +
+      pdfNum(PDF_PAGE.height - top2) +
+      " l S Q"
+  );
+}
+
+function pdfBookMark(page, x, top, size) {
+  pdfRect(page, x, top, size, size, {
+    fill: PDF_COLORS.green,
+    radius: size * 0.2,
+  });
+
+  const inset = size * 0.105;
+  const scale = (size - inset * 2) / 24;
+  const px = (value) => pdfNum(x + inset + value * scale);
+  const py = (value) => pdfNum(PDF_PAGE.height - (top + inset + value * scale));
+  const path = [
+    px(5) + " " + py(4.5) + " m",
+    px(16) + " " + py(4.5) + " l",
+    px(18) + " " + py(6.5) + " l",
+    px(18) + " " + py(20) + " l",
+    px(6.5) + " " + py(20) + " l",
+    px(5) + " " + py(18.5) + " l",
+    "h",
+    px(5) + " " + py(17.5) + " m",
+    px(18) + " " + py(17.5) + " l",
+    px(9) + " " + py(8) + " m",
+    px(14) + " " + py(8) + " l",
+    px(9) + " " + py(11.5) + " m",
+    px(14) + " " + py(11.5) + " l",
+  ].join(" ");
+
+  page.ops.push(
+    "q 1 1 1 RG " + pdfNum(size * 0.043) + " w 1 j 1 J " + path + " S Q"
+  );
+}
+
+function pdfDrawReportHeader(page, subtitle, timestamp, compact) {
+  const margin = PDF_PAGE.margin;
+  const right = PDF_PAGE.width - margin;
+
+  if (compact) {
+    pdfBookMark(page, margin, 31, 24);
+    pdfText(page, "Petty Cash Book", margin + 32, 44, {
+      font: "F2",
+      size: 12.5,
+      color: PDF_COLORS.ink,
+    });
+    pdfText(page, subtitle.toUpperCase() + " - CONTINUED", margin + 32, 56, {
+      font: "F2",
+      size: 6.4,
+      color: PDF_COLORS.muted,
+    });
+    pdfText(page, timestamp, right, 46, {
+      font: "F1",
+      size: 8,
+      color: PDF_COLORS.muted,
+      align: "right",
+    });
+    pdfLine(page, margin, 66, right, 66, PDF_COLORS.green, 1.3);
+    return 82;
+  }
+
+  pdfBookMark(page, margin, 36, 38);
+  pdfText(page, "Petty Cash Book", margin + 48, 53, {
+    font: "F2",
+    size: 19,
+    color: PDF_COLORS.ink,
+  });
+  pdfText(page, subtitle.toUpperCase(), margin + 48, 68, {
+    font: "F2",
+    size: 7.4,
+    color: PDF_COLORS.muted,
+  });
+  pdfText(page, "GENERATED", right, 48, {
+    font: "F2",
+    size: 6.8,
+    color: PDF_COLORS.soft,
+    align: "right",
+  });
+  pdfText(page, timestamp, right, 62, {
+    font: "F2",
+    size: 9.2,
+    color: "#333333",
+    align: "right",
+  });
+  pdfLine(page, margin, 86, right, 86, PDF_COLORS.green, 1.5);
+  return 102;
+}
+
+function pdfDrawSummaryCards(page, top, totals) {
+  const margin = PDF_PAGE.margin;
+  const gap = 8;
+  const cardWidth = (PDF_CONTENT_WIDTH - gap * 3) / 4;
+  const cardHeight = 62;
+  const cards = [
+    {
+      label: "Total Debit/Credit",
+      value: formatMoney(totals.totalDebitCreditCents / 100),
+      meta: "Added to balance",
+    },
+    {
+      label: "Total Cash",
+      value: formatMoney(totals.netCashCents / 100),
+      meta: "After expenses",
+      negative: totals.netCashCents < 0,
+    },
+    {
+      label: "Current Balance",
+      value: formatMoney(totals.balanceCents / 100),
+      meta: "D/C + net cash",
+      negative: totals.balanceCents < 0,
+      tinted: true,
+    },
+    {
+      label: "Total Customers",
+      value: String(totals.totalCustomerCount),
+      meta: "Sum of customer counts",
+    },
+  ];
+
+  cards.forEach((card, index) => {
+    const x = margin + index * (cardWidth + gap);
+    pdfRect(page, x, top, cardWidth, cardHeight, {
+      fill: card.tinted ? PDF_COLORS.balance : PDF_COLORS.white,
+      stroke: PDF_COLORS.border,
+      radius: 6,
+      lineWidth: 0.8,
+    });
+    pdfText(page, card.label.toUpperCase(), x + 10, top + 16, {
+      font: "F2",
+      size: 6.6,
+      color: PDF_COLORS.muted,
+      maxWidth: cardWidth - 20,
+    });
+    pdfText(page, card.value, x + 10, top + 37, {
+      font: "F2",
+      size: 15,
+      color: card.negative ? PDF_COLORS.red : PDF_COLORS.ink,
+      maxWidth: cardWidth - 20,
+    });
+    pdfText(page, card.meta, x + 10, top + 52, {
+      font: "F1",
+      size: 7.2,
+      color: PDF_COLORS.muted,
+      maxWidth: cardWidth - 20,
+    });
+  });
+
+  return top + cardHeight;
+}
+
+function pdfTxnColumns() {
+  let x = PDF_PAGE.margin;
+  return PDF_TXN_COLUMNS.map((column) => {
+    const position = x;
+    x += column.width;
+    return { ...column, x: position, right: position + column.width };
+  });
+}
+
+function pdfDrawTableHeader(page, top, columns) {
+  const headerHeight = 22;
+  pdfRect(page, PDF_PAGE.margin, top, PDF_CONTENT_WIDTH, headerHeight, {
+    fill: PDF_COLORS.panel,
+  });
+  pdfLine(page, PDF_PAGE.margin, top, PDF_PAGE.width - PDF_PAGE.margin, top, PDF_COLORS.green, 1.2);
+
+  columns.forEach((column) => {
+    const x = column.align === "right" ? column.right - 5 : column.x + 5;
+    pdfText(page, column.label, x, top + 14.2, {
+      font: "F2",
+      size: 6.45,
+      color: PDF_COLORS.muted,
+      align: column.align,
+      maxWidth: column.width - 10,
+    });
+  });
+
+  return top + headerHeight;
+}
+
+function assemblePdf(pages) {
+  const pageCount = pages.length;
+  const catalogId = 1;
+  const pagesId = 2;
+  const regularFontId = 3;
+  const boldFontId = 4;
+  const firstPageId = 5;
+  const firstContentId = firstPageId + pageCount;
+  const objects = [];
+
+  objects[catalogId] = "<< /Type /Catalog /Pages " + pagesId + " 0 R >>";
+  objects[pagesId] =
+    "<< /Type /Pages /Kids [" +
+    pages.map((_, index) => firstPageId + index + " 0 R").join(" ") +
+    "] /Count " +
+    pageCount +
+    " >>";
+  objects[regularFontId] =
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
+  objects[boldFontId] =
+    "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";
+
+  pages.forEach((page, index) => {
+    const pageId = firstPageId + index;
+    const contentId = firstContentId + index;
+    const stream = page.ops.join("\n");
+    objects[pageId] =
+      "<< /Type /Page /Parent " +
+      pagesId +
+      " 0 R /MediaBox [0 0 " +
+      PDF_PAGE.width +
+      " " +
+      PDF_PAGE.height +
+      "] /Resources << /Font << /F1 " +
+      regularFontId +
+      " 0 R /F2 " +
+      boldFontId +
+      " 0 R >> >> /Contents " +
+      contentId +
+      " 0 R >>";
+    objects[contentId] = "<< /Length " + stream.length + " >>\nstream\n" + stream + "\nendstream";
+  });
+
+  let pdf = "%PDF-1.4\n%----\n";
+  const offsets = [0];
+  for (let id = 1; id < objects.length; id++) {
+    offsets[id] = pdf.length;
+    pdf += id + " 0 obj\n" + objects[id] + "\nendobj\n";
+  }
+
+  const objectCount = objects.length - 1;
+  const xrefOffset = pdf.length;
+  pdf += "xref\n0 " + (objectCount + 1) + "\n0000000000 65535 f \n";
+  for (let id = 1; id <= objectCount; id++) {
+    pdf += String(offsets[id]).padStart(10, "0") + " 00000 n \n";
+  }
+  pdf +=
+    "trailer\n<< /Size " +
+    (objectCount + 1) +
+    " /Root " +
+    catalogId +
+    " 0 R >>\nstartxref\n" +
+    xrefOffset +
+    "\n%%EOF\n";
+
+  return new Blob([pdf], { type: "application/pdf" });
+}
+
+function buildReportPdf(mode) {
+  const isSummary = mode === "summary";
+  const subtitle = isSummary ? "Summary report" : "Transaction report";
+  const timestamp = formatReportTimestamp(new Date());
+  const ascending = [...state.transactions].sort(sortChronologically);
+  const totals = calculateTotals(ascending);
+  const pages = [];
+  const margin = PDF_PAGE.margin;
+  const width = PDF_PAGE.width;
+
+  function newPage(compact) {
+    const nextPage = { ops: [] };
+    pages.push(nextPage);
+    return {
+      page: nextPage,
+      top: pdfDrawReportHeader(nextPage, subtitle, timestamp, compact),
+    };
+  }
+
+  let current = newPage(false);
+  let page = current.page;
+  let y = current.top;
+
+  y = pdfDrawSummaryCards(page, y, totals) + 22;
+
+  if (isSummary) {
+    pdfText(page, "Summary breakdown", margin, y + 11, {
+      font: "F2",
+      size: 11.5,
+      color: PDF_COLORS.ink,
+    });
+    pdfText(page, "All amounts in USD", width - margin, y + 11, {
+      font: "F1",
+      size: 7.4,
+      color: PDF_COLORS.soft,
+      align: "right",
+    });
+
+    const tableTop = y + 20;
+    const headerHeight = 20;
+    const rowHeight = 20;
+    pdfRect(page, margin, tableTop, PDF_CONTENT_WIDTH, headerHeight, {
+      fill: PDF_COLORS.panel,
+    });
+    pdfText(page, "ITEM", margin + 10, tableTop + 13.2, {
+      font: "F2",
+      size: 6.5,
+      color: PDF_COLORS.muted,
+    });
+    pdfText(page, "AMOUNT / COUNT", width - margin - 10, tableTop + 13.2, {
+      font: "F2",
+      size: 6.5,
+      color: PDF_COLORS.muted,
+      align: "right",
+    });
+
+    const breakdownRows = [
+      {
+        label: "Total Debit/Credit",
+        value: formatMoney(totals.totalDebitCreditCents / 100),
+      },
+      {
+        label: "Gross cash received",
+        value: formatMoney(totals.grossCashCents / 100),
+      },
+      {
+        label: "Total expenses",
+        value:
+          (totals.totalExpenseCents > 0 ? "-" : "") + formatMoney(totals.totalExpenseCents / 100),
+        color: totals.totalExpenseCents > 0 ? PDF_COLORS.expense : PDF_COLORS.ink,
+      },
+      {
+        label: "Total Cash (net after expenses)",
+        value: formatMoney(totals.netCashCents / 100),
+        negative: totals.netCashCents < 0,
+      },
+      {
+        label: "Current Balance (D/C + net cash)",
+        value: formatMoney(totals.balanceCents / 100),
+        negative: totals.balanceCents < 0,
+      },
+      {
+        label: "Total Customers",
+        value: String(totals.totalCustomerCount),
+      },
+      {
+        label: "Transactions Recorded",
+        value: String(state.transactions.length),
+      },
+      {
+        label: "Report Generated",
+        value: timestamp,
+      },
+    ];
+
+    let rowTop = tableTop + headerHeight;
+    breakdownRows.forEach((row, index) => {
+      if (index % 2 === 1) {
+        pdfRect(page, margin, rowTop, PDF_CONTENT_WIDTH, rowHeight, {
+          fill: PDF_COLORS.rowAlt,
+        });
+      }
+      pdfText(page, row.label, margin + 10, rowTop + 13.2, {
+        font: "F1",
+        size: 8.6,
+        color: PDF_COLORS.ink,
+        maxWidth: PDF_CONTENT_WIDTH * 0.58,
+      });
+      pdfText(page, row.value, width - margin - 10, rowTop + 13.2, {
+        font: "F2",
+        size: 8.8,
+        color: row.negative ? PDF_COLORS.red : row.color || PDF_COLORS.ink,
+        align: "right",
+        maxWidth: PDF_CONTENT_WIDTH * 0.36,
+      });
+      pdfLine(page, margin, rowTop + rowHeight, width - margin, rowTop + rowHeight, PDF_COLORS.line, 0.5);
+      rowTop += rowHeight;
+    });
+
+    const noteTop = rowTop + 24;
+    const noteHeight = 66;
+    pdfRect(page, margin, noteTop, PDF_CONTENT_WIDTH, noteHeight, {
+      fill: PDF_COLORS.balance,
+      stroke: "#dcebe2",
+      radius: 6,
+      lineWidth: 0.7,
+    });
+    pdfText(page, "How totals are calculated", margin + 12, noteTop + 17, {
+      font: "F2",
+      size: 8.2,
+      color: PDF_COLORS.green,
+    });
+    [
+      "Total Cash = all cash entries - all expenses. It can be negative.",
+      "Current Balance = Total Debit/Credit + Total Cash. It can be negative.",
+      "Transaction Total = Debit/Credit + Cash - Expense. It can be negative.",
+    ].forEach((line, index) => {
+      pdfText(page, line, margin + 12, noteTop + 30 + index * 11.5, {
+        font: "F1",
+        size: 7.7,
+        color: "#4d5751",
+        maxWidth: PDF_CONTENT_WIDTH - 24,
+      });
+    });
+  } else {
+    const count = state.transactions.length;
+    pdfText(page, "Transactions", margin, y + 11, {
+      font: "F2",
+      size: 11.5,
+      color: PDF_COLORS.ink,
+    });
+    pdfText(
+      page,
+      count + (count === 1 ? " entry" : " entries") + ", newest first",
+      width - margin,
+      y + 11,
+      {
+        font: "F1",
+        size: 7.4,
+        color: PDF_COLORS.soft,
+        align: "right",
+      }
+    );
+    y += 20;
+
+    const columns = pdfTxnColumns();
+
+    if (count === 0) {
+      const emptyTop = y;
+      const emptyHeight = 92;
+      pdfRect(page, margin, emptyTop, PDF_CONTENT_WIDTH, emptyHeight, {
+        fill: "#f8faf8",
+        stroke: PDF_COLORS.border,
+        radius: 6,
+        lineWidth: 0.8,
+      });
+      pdfText(page, "No transactions yet", width / 2, emptyTop + 40, {
+        font: "F2",
+        size: 11,
+        color: PDF_COLORS.ink,
+        align: "center",
+      });
+      pdfText(
+        page,
+        "Add your first entry in the app and open this report again.",
+        width / 2,
+        emptyTop + 58,
+        {
+          font: "F1",
+          size: 8,
+          color: PDF_COLORS.muted,
+          align: "center",
+          maxWidth: PDF_CONTENT_WIDTH - 40,
+        }
+      );
+    } else {
+      y = pdfDrawTableHeader(page, y, columns);
+      const rows = [...ascending].reverse();
+
+      rows.forEach((txn, index) => {
+        const hasExpense = txn.expenseAmount > 0;
+        const expenseLines = hasExpense
+          ? pdfWrapText(txn.expenseName || "Expense", "F1", 7.3, columns[4].width - 10, 2)
+          : [];
+        const rowHeight = Math.max(20, expenseLines.length > 1 ? 28 : 20);
+
+        if (y + rowHeight > PDF_PAGE.contentBottom) {
+          current = newPage(true);
+          page = current.page;
+          y = pdfDrawTableHeader(page, current.top, columns);
+        }
+
+        if (index % 2 === 1) {
+          pdfRect(page, margin, y, PDF_CONTENT_WIDTH, rowHeight, {
+            fill: PDF_COLORS.rowAlt,
+          });
+        }
+
+        const centerY = y + rowHeight / 2;
+        const baseline = centerY + 2.6;
+        const lineBottom = y + rowHeight;
+
+        let column = columns[0];
+        pdfText(page, formatDate(txn.date), column.x + 5, baseline, {
+          font: "F1",
+          size: 7.5,
+          color: PDF_COLORS.body,
+          maxWidth: column.width - 10,
+        });
+
+        column = columns[1];
+        pdfText(page, String(txn.customer), column.right - 5, baseline, {
+          font: "F1",
+          size: 7.5,
+          color: PDF_COLORS.body,
+          align: "right",
+          maxWidth: column.width - 10,
+        });
+
+        column = columns[2];
+        pdfText(
+          page,
+          txn.debitCredit > 0 ? formatMoney(txn.debitCredit) : "\u2014",
+          column.right - 5,
+          baseline,
+          {
+            font: "F1",
+            size: 7.5,
+            color: txn.debitCredit > 0 ? PDF_COLORS.body : PDF_COLORS.soft,
+            align: "right",
+            maxWidth: column.width - 10,
+          }
+        );
+
+        column = columns[3];
+        pdfText(
+          page,
+          txn.cash > 0 ? formatMoney(txn.cash) : "\u2014",
+          column.right - 5,
+          baseline,
+          {
+            font: "F1",
+            size: 7.5,
+            color: txn.cash > 0 ? PDF_COLORS.body : PDF_COLORS.soft,
+            align: "right",
+            maxWidth: column.width - 10,
+          }
+        );
+
+        column = columns[4];
+        if (hasExpense) {
+          if (expenseLines.length === 1) {
+            pdfText(page, expenseLines[0], column.x + 5, baseline, {
+              font: "F1",
+              size: 7.3,
+              color: PDF_COLORS.body,
+              maxWidth: column.width - 10,
+            });
+          } else {
+            pdfText(page, expenseLines[0], column.x + 5, centerY - 1.5, {
+              font: "F1",
+              size: 7.3,
+              color: PDF_COLORS.body,
+              maxWidth: column.width - 10,
+            });
+            pdfText(page, expenseLines[1], column.x + 5, centerY + 7.6, {
+              font: "F1",
+              size: 7.3,
+              color: PDF_COLORS.body,
+              maxWidth: column.width - 10,
+            });
+          }
+        } else {
+          pdfText(page, "\u2014", column.x + 5, baseline, {
+            font: "F1",
+            size: 7.5,
+            color: PDF_COLORS.soft,
+          });
+        }
+
+        column = columns[5];
+        pdfText(
+          page,
+          hasExpense ? "-" + formatMoney(txn.expenseAmount) : "\u2014",
+          column.right - 5,
+          baseline,
+          {
+            font: "F1",
+            size: 7.5,
+            color: hasExpense ? PDF_COLORS.expense : PDF_COLORS.soft,
+            align: "right",
+            maxWidth: column.width - 10,
+          }
+        );
+
+        const rowTotalCents =
+          toCents(txn.debitCredit) + toCents(txn.cash) - toCents(txn.expenseAmount);
+        column = columns[6];
+        pdfText(page, formatMoney(rowTotalCents / 100), column.right - 5, baseline, {
+          font: "F2",
+          size: 7.5,
+          color: rowTotalCents < 0 ? PDF_COLORS.red : PDF_COLORS.ink,
+          align: "right",
+          maxWidth: column.width - 10,
+        });
+
+        pdfLine(page, margin, lineBottom, width - margin, lineBottom, PDF_COLORS.line, 0.5);
+        y = lineBottom;
+      });
+
+      pdfLine(page, margin, y, width - margin, y, PDF_COLORS.green, 0.9);
+      y += 16;
+      if (y + 10 < PDF_PAGE.contentBottom) {
+        pdfText(
+          page,
+          "Transaction Total = Debit/Credit + Cash - Expense. Negative totals are shown in red.",
+          margin,
+          y + 8,
+          {
+            font: "F1",
+            size: 7.2,
+            color: PDF_COLORS.muted,
+            maxWidth: PDF_CONTENT_WIDTH,
+          }
+        );
+      }
+    }
+  }
+
+  pages.forEach((item, index) => {
+    const footerLineTop = PDF_PAGE.height - 44;
+    const footerBaseline = PDF_PAGE.height - 29;
+    pdfLine(item, margin, footerLineTop, width - margin, footerLineTop, PDF_COLORS.line, 0.6);
+    pdfText(item, "Petty Cash Book", margin, footerBaseline, {
+      font: "F1",
+      size: 7.2,
+      color: PDF_COLORS.soft,
+    });
+    pdfText(item, subtitle, width / 2, footerBaseline, {
+      font: "F1",
+      size: 7.2,
+      color: PDF_COLORS.soft,
+      align: "center",
+    });
+    pdfText(item, "Page " + (index + 1) + " of " + pages.length, width - margin, footerBaseline, {
+      font: "F1",
+      size: 7.2,
+      color: PDF_COLORS.soft,
+      align: "right",
+    });
+  });
+
+  return assemblePdf(pages);
+}
+
+function isIOSDevice() {
+  return (
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  );
+}
+
+function openPdfInBrowser(blob, fileName) {
+  const url = URL.createObjectURL(blob);
+  let opened = null;
+  try {
+    opened = window.open(url, "_blank");
+  } catch (error) {
+    opened = null;
+  }
+
+  if (opened) {
+    try {
+      opened.opener = null;
+    } catch (error) {
+      // Ignore cross-window access issues.
+    }
+  } else {
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = fileName;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+  }
+
+  window.setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
+async function sharePdfReport(blob, fileName, title) {
+  let file = null;
+  try {
+    file = new File([blob], fileName, { type: "application/pdf" });
+  } catch (error) {
+    file = null;
+  }
+
+  let canShareFiles = false;
+  if (
+    file &&
+    typeof navigator.share === "function" &&
+    typeof navigator.canShare === "function"
+  ) {
+    try {
+      canShareFiles = navigator.canShare({ files: [file] });
+    } catch (error) {
+      canShareFiles = false;
+    }
+  }
+
+  if (canShareFiles) {
+    try {
+      await navigator.share({ files: [file], title });
+      return "shared";
+    } catch (error) {
+      if (error && error.name === "AbortError") return "cancelled";
+    }
+  }
+
+  openPdfInBrowser(blob, fileName);
+  showToast("PDF opened \u2014 tap Share, then Print");
+  return "opened";
+}
+
+function printPdfReport(mode) {
+  const isSummary = mode === "summary";
+  const fileName =
+    "petty-cash-" + (isSummary ? "summary" : "transactions") + "-" + todayISO() + ".pdf";
+  const title =
+    "Petty Cash Book - " + (isSummary ? "Summary report" : "Transaction report");
+  const blob = buildReportPdf(mode);
+
+  sharePdfReport(blob, fileName, title).catch((error) => {
+    console.warn("Could not share PDF report:", error);
+    openPdfInBrowser(blob, fileName);
+    showToast("PDF opened \u2014 tap Share, then Print");
+  });
+}
 
 let printPreviousTitle = document.title;
 
 function printView(mode) {
+  if (isIOSDevice() || typeof window.print !== "function") {
+    try {
+      printPdfReport(mode);
+      return;
+    } catch (error) {
+      console.warn("Could not create PDF report, trying browser print:", error);
+    }
+  }
+
   const isSummary = mode === "summary";
   const now = new Date();
 
@@ -744,7 +1703,7 @@ function printView(mode) {
     " - " +
     todayISO();
 
-  window.print();
+  if (typeof window.print === "function") window.print();
 }
 
 function clearPrintMode() {
