@@ -16,6 +16,10 @@ const dateDisplay = new Intl.DateTimeFormat("en-GB", {
   year: "numeric",
 });
 
+const weekdayDisplay = new Intl.DateTimeFormat("en-GB", {
+  weekday: "long",
+});
+
 const state = {
   transactions: [],
   editingId: null,
@@ -28,6 +32,7 @@ let needsMigration = false;
 const els = {
   form: document.getElementById("entryForm"),
   date: document.getElementById("date"),
+  dateWeekday: document.getElementById("dateWeekday"),
   customer: document.getElementById("customer"),
   debitCredit: document.getElementById("debitCredit"),
   cash: document.getElementById("cash"),
@@ -38,6 +43,7 @@ const els = {
   cancelEditBtn: document.getElementById("cancelEditBtn"),
   formError: document.getElementById("formError"),
   totalDebitCredit: document.getElementById("totalDebitCredit"),
+  totalExpenses: document.getElementById("totalExpenses"),
   totalCash: document.getElementById("totalCash"),
   cashBalance: document.getElementById("cashBalance"),
   totalCustomers: document.getElementById("totalCustomers"),
@@ -95,6 +101,13 @@ function formatMoney(value) {
 function formatDate(iso) {
   const parsed = new Date(iso + "T00:00:00");
   return Number.isNaN(parsed.getTime()) ? iso : dateDisplay.format(parsed);
+}
+
+function updateDateWeekday() {
+  if (!els.dateWeekday) return;
+  const parsed = new Date(els.date.value + "T00:00:00");
+  els.dateWeekday.textContent =
+    els.date.value && !Number.isNaN(parsed.getTime()) ? weekdayDisplay.format(parsed) : "";
 }
 
 function formatReportTimestamp(date) {
@@ -264,6 +277,7 @@ function render() {
   const count = state.transactions.length;
 
   els.totalDebitCredit.textContent = formatMoney(totals.totalDebitCreditCents / 100);
+  els.totalExpenses.textContent = formatMoney(totals.totalExpenseCents / 100);
   els.totalCash.textContent = formatMoney(totals.netCashCents / 100);
   els.totalCash.classList.toggle("is-negative", totals.netCashCents < 0);
   els.cashBalance.textContent = formatMoney(totals.balanceCents / 100);
@@ -418,6 +432,7 @@ function resetForm() {
   els.submitBtn.classList.remove("is-editing");
   els.cancelEditBtn.hidden = true;
   clearValidation();
+  updateDateWeekday();
 }
 
 function startEdit(id) {
@@ -426,6 +441,7 @@ function startEdit(id) {
 
   state.editingId = id;
   els.date.value = txn.date;
+  updateDateWeekday();
   els.customer.value = String(txn.customer);
   els.debitCredit.value = txn.debitCredit > 0 ? txn.debitCredit.toFixed(2) : "";
   els.cash.value = txn.cash > 0 ? txn.cash.toFixed(2) : "";
@@ -1059,13 +1075,19 @@ function pdfDrawReportHeader(page, subtitle, timestamp, compact) {
 function pdfDrawSummaryCards(page, top, totals) {
   const margin = PDF_PAGE.margin;
   const gap = 8;
-  const cardWidth = (PDF_CONTENT_WIDTH - gap * 3) / 4;
+  const cardWidth = (PDF_CONTENT_WIDTH - gap * 4) / 5;
   const cardHeight = 62;
   const cards = [
     {
       label: "Total Debit/Credit",
       value: formatMoney(totals.totalDebitCreditCents / 100),
       meta: "Added to balance",
+    },
+    {
+      label: "Total Expenses",
+      value: formatMoney(totals.totalExpenseCents / 100),
+      meta: "Sum of all expenses",
+      color: PDF_COLORS.expense,
     },
     {
       label: "Total Cash",
@@ -1095,23 +1117,23 @@ function pdfDrawSummaryCards(page, top, totals) {
       radius: 6,
       lineWidth: 0.8,
     });
-    pdfText(page, card.label.toUpperCase(), x + 10, top + 16, {
+    pdfText(page, card.label.toUpperCase(), x + 8, top + 16, {
       font: "F2",
-      size: 6.6,
+      size: 6.3,
       color: PDF_COLORS.muted,
-      maxWidth: cardWidth - 20,
+      maxWidth: cardWidth - 16,
     });
-    pdfText(page, card.value, x + 10, top + 37, {
+    pdfText(page, card.value, x + 8, top + 37, {
       font: "F2",
-      size: 15,
-      color: card.negative ? PDF_COLORS.red : PDF_COLORS.ink,
-      maxWidth: cardWidth - 20,
+      size: 13.5,
+      color: card.negative ? PDF_COLORS.red : card.color || PDF_COLORS.ink,
+      maxWidth: cardWidth - 16,
     });
-    pdfText(page, card.meta, x + 10, top + 52, {
+    pdfText(page, card.meta, x + 8, top + 52, {
       font: "F1",
-      size: 7.2,
+      size: 6.9,
       color: PDF_COLORS.muted,
-      maxWidth: cardWidth - 20,
+      maxWidth: cardWidth - 16,
     });
   });
 
@@ -1282,7 +1304,7 @@ function buildReportPdf(mode) {
         value: formatMoney(totals.grossCashCents / 100),
       },
       {
-        label: "Total expenses",
+        label: "Total Expenses",
         value:
           (totals.totalExpenseCents > 0 ? "-" : "") + formatMoney(totals.totalExpenseCents / 100),
         color: totals.totalExpenseCents > 0 ? PDF_COLORS.expense : PDF_COLORS.ink,
@@ -1853,7 +1875,9 @@ els.form.addEventListener("keydown", (event) => {
   formInputs[index + 1].focus();
 });
 
+els.date.addEventListener("input", updateDateWeekday);
 els.date.addEventListener("change", () => {
+  updateDateWeekday();
   if (els.date.value) els.customer.focus();
 });
 
@@ -1918,6 +1942,7 @@ document.addEventListener("keydown", (event) => {
 /* ---------- Init ---------- */
 
 els.date.value = todayISO();
+updateDateWeekday();
 els.customer.value = "";
 els.debitCredit.value = "";
 els.cash.value = "";

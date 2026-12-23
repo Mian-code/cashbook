@@ -10,7 +10,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
   <meta name="theme-color" content="#147a4b" />
-  <link rel="stylesheet" href="styles.css?v=5" />
+  <link rel="stylesheet" href="styles.css?v=6" />
 </head>
 <body>
   <div class="app">
@@ -104,6 +104,19 @@
           <p class="stat-meta">Added to balance</p>
         </article>
 
+        <article class="stat-card stat-expense">
+          <div class="stat-top">
+            <span class="stat-label">Total Expenses</span>
+            <span class="stat-icon icon-out" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M7 17 17 7M17 7h-7M17 7v7"/>
+              </svg>
+            </span>
+          </div>
+          <p class="stat-value" id="totalExpenses">$0.00</p>
+          <p class="stat-meta">Sum of all expenses</p>
+        </article>
+
         <article class="stat-card stat-cash">
           <div class="stat-top">
             <span class="stat-label">Total Cash</span>
@@ -160,8 +173,11 @@
 
         <form id="entryForm" novalidate>
           <div class="form-grid">
-            <div class="field">
-              <label for="date">Date</label>
+            <div class="field field-date">
+              <div class="field-label-row">
+                <label for="date">Date</label>
+                <span class="date-weekday" id="dateWeekday" aria-live="polite"></span>
+              </div>
               <input type="date" id="date" name="date" required enterkeyhint="next" />
             </div>
             <div class="field">
@@ -312,6 +328,6 @@
   </div>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>
